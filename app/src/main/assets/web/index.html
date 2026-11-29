@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ntfy TV Setup</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #141e33;
+      --elevated: #1e293b;
+      --border: #2a3a55;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+    }
+    .pill.ok { color: var(--ok); }
+    .pill.warn { color: var(--warn); }
+    .pill.err { color: var(--err); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="password"], input[type="url"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 140px; }
+    .btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn.secondary { background: var(--elevated); color: var(--text); }
+    .btn.danger { background: #991b1b; border-color: #ef4444; }
+    .btn.sm { padding: 6px 10px; font-size: 0.8rem; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .topic-item, .msg-item {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .topic-meta { font-size: 0.82rem; color: var(--muted); }
+    .status-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: var(--muted);
+    }
+    .status-dot.CONNECTED { background: var(--ok); }
+    .status-dot.CONNECTING { background: var(--warn); }
+    .status-dot.ERROR { background: var(--err); }
+    .hidden { display: none; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>ntfy TV Setup</h1>
+        <div class="topic-meta">Configure your Android TV from your phone or PC</div>
+      </div>
+      <div class="pills">
+        <span id="servicePill" class="pill">Service: ...</span>
+        <span id="overlayPill" class="pill">Overlay: ...</span>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>Quick Actions</h2>
+      <div class="actions" style="margin-top:0">
+        <button class="btn" onclick="sendTest(3)">Send Test Notification</button>
+        <button class="btn secondary" onclick="sendTest(5)">Test Urgent (Priority 5)</button>
+        <button id="toggleServiceBtn" class="btn secondary" onclick="toggleService()">Start Service</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Subscribed Topics</h2>
+      <div id="topicsList"><div class="topic-meta">Loading...</div></div>
+    </div>
+
+    <div class="card">
+      <h2 id="formHeading">Add Topic</h2>
+      <input type="hidden" id="editId" value="" />
+      <label for="serverUrl">Server URL</label>
+      <input type="url" id="serverUrl" value="https://ntfy.sh" placeholder="https://ntfy.sh" />
+
+      <label for="topic">Topic Name</label>
+      <input type="text" id="topic" placeholder="e.g. home-alerts" />
+
+      <label for="authType">Authentication</label>
+      <select id="authType" onchange="updateAuthFields()">
+        <option value="NONE">None (Public Topic)</option>
+        <option value="BEARER">Access Token (Bearer)</option>
+        <option value="BASIC">Username &amp; Password (Basic)</option>
+      </select>
+
+      <div id="tokenFields" class="hidden">
+        <label for="token">Access Token (tk_...)</label>
+        <input type="password" id="token" placeholder="tk_..." />
+      </div>
+
+      <div id="basicFields" class="hidden">
+        <div class="row">
+          <div>
+            <label for="username">Username</label>
+            <input type="text" id="username" />
+          </div>
+          <div>
+            <label for="password">Password</label>
+            <input type="password" id="password" />
+          </div>
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="topicEnabled" checked />
+        <label for="topicEnabled" style="margin:0;color:var(--text)">Enabled</label>
+      </div>
+
+      <div class="actions">
+        <button class="btn" onclick="saveTopic()">Save Topic</button>
+        <button id="cancelEditBtn" class="btn secondary hidden" onclick="resetForm()">Cancel Edit</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Overlay Settings</h2>
+      <div class="row">
+        <div>
+          <label for="position">Corner Position</label>
+          <select id="position">
+            <option value="TOP_RIGHT">Top Right</option>
+            <option value="TOP_LEFT">Top Left</option>
+            <option value="BOTTOM_RIGHT">Bottom Right</option>
+            <option value="BOTTOM_LEFT">Bottom Left</option>
+          </select>
+        </div>
+        <div>
+          <label for="durationSeconds">Duration (seconds)</label>
+          <select id="durationSeconds">
+            <option value="4">4 seconds</option>
+            <option value="6">6 seconds</option>
+            <option value="8">8 seconds</option>
+            <option value="12">12 seconds</option>
+            <option value="15">15 seconds</option>
+            <option value="20">20 seconds</option>
+          </select>
+        </div>
+        <div>
+          <label for="minPriority">Minimum Priority</label>
+          <select id="minPriority">
+            <option value="1">1 - Min (Show All)</option>
+            <option value="2">2 - Low+</option>
+            <option value="3">3 - Default+</option>
+            <option value="4">4 - High+</option>
+            <option value="5">5 - Urgent Only</option>
+          </select>
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="autoStartOnBoot" checked />
+        <label for="autoStartOnBoot" style="margin:0;color:var(--text)">Auto-start background listener on TV boot</label>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Notifications</h2>
+      <div id="messagesList"><div class="topic-meta">No notifications received yet.</div></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let currentState = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function updateAuthFields() {
+      const type = document.getElementById('authType').value;
+      document.getElementById('tokenFields').classList.toggle('hidden', type !== 'BEARER');
+      document.getElementById('basicFields').classList.toggle('hidden', type !== 'BASIC');
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    async function loadState() {
+      try {
+        const res = await fetch('/api/state');
+        currentState = await res.json();
+        renderState(currentState);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderState(s) {
+      const sp = document.getElementById('servicePill');
+      sp.textContent = s.serviceRunning ? 'Service: Running' : 'Service: Stopped';
+      sp.className = 'pill ' + (s.serviceRunning ? 'ok' : 'warn');
+      document.getElementById('toggleServiceBtn').textContent =
+        s.serviceRunning ? 'Stop Service' : 'Start Service';
+
+      const op = document.getElementById('overlayPill');
+      op.textContent = s.canDrawOverlays ? 'Overlay: Ready' : 'Overlay: Permission Needed';
+      op.className = 'pill ' + (s.canDrawOverlays ? 'ok' : 'err');
+
+      const statusMap = {};
+      (s.statuses || []).forEach(st => { statusMap[st.subscriptionId] = st; });
+
+      const tl = document.getElementById('topicsList');
+      if (!s.subscriptions || s.subscriptions.length === 0) {
+        tl.innerHTML = '<div class="topic-meta">No topics configured yet. Add one below!</div>';
+      } else {
+        tl.innerHTML = s.subscriptions.map(sub => {
+          const st = statusMap[sub.id];
+          const stateName = !sub.enabled ? 'DISABLED' : (st ? st.state : 'DISCONNECTED');
+          const detail = !sub.enabled ? 'Disabled' : (st ? (st.detail || st.state) : 'Idle');
+          return `
+            <div class="topic-item">
+              <div>
+                <div><span class="status-dot ${escapeHtml(stateName)}"></span><strong>${escapeHtml(sub.topic)}</strong></div>
+                <div class="topic-meta">${escapeHtml(sub.serverUrl)} &bull; Auth: ${escapeHtml(sub.authType)} &bull; ${escapeHtml(detail)}</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn secondary sm" onclick="editTopic('${escapeHtml(sub.id)}')">Edit</button>
+                <button class="btn danger sm" onclick="deleteTopic('${escapeHtml(sub.id)}')">Delete</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      if (s.settings) {
+        document.getElementById('position').value = s.settings.position;
+        document.getElementById('durationSeconds').value = String(s.settings.durationSeconds);
+        document.getElementById('minPriority').value = String(s.settings.minPriority);
+        document.getElementById('autoStartOnBoot').checked = !!s.settings.autoStartOnBoot;
+      }
+
+      const ml = document.getElementById('messagesList');
+      if (!s.recentMessages || s.recentMessages.length === 0) {
+        ml.innerHTML = '<div class="topic-meta">No notifications received yet.</div>';
+      } else {
+        ml.innerHTML = s.recentMessages.map(m => {
+          const dt = new Date((m.time || 0) * 1000).toLocaleTimeString();
+          return `
+            <div class="msg-item" style="display:block">
+              <div style="display:flex;justify-content:space-between;gap:8px">
+                <strong>${escapeHtml(m.title || m.topic)}</strong>
+                <span class="topic-meta">${escapeHtml(m.topic)} &bull; P${m.priority} &bull; ${escapeHtml(dt)}</span>
+              </div>
+              <div style="margin-top:4px;color:#cbd5e1">${escapeHtml(m.message)}</div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    function editTopic(id) {
+      const sub = (currentState?.subscriptions || []).find(x => x.id === id);
+      if (!sub) return;
+      document.getElementById('editId').value = sub.id;
+      document.getElementById('formHeading').textContent = 'Edit Topic';
+      document.getElementById('serverUrl').value = sub.serverUrl;
+      document.getElementById('topic').value = sub.topic;
+      document.getElementById('authType').value = sub.authType;
+      document.getElementById('token').value = '';
+      document.getElementById('username').value = sub.username || '';
+      document.getElementById('password').value = '';
+      document.getElementById('topicEnabled').checked = !!sub.enabled;
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      updateAuthFields();
+      window.scrollTo({ top: document.getElementById('formHeading').offsetTop - 20, behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      document.getElementById('editId').value = '';
+      document.getElementById('formHeading').textContent = 'Add Topic';
+      document.getElementById('serverUrl').value = 'https://ntfy.sh';
+      document.getElementById('topic').value = '';
+      document.getElementById('authType').value = 'NONE';
+      document.getElementById('token').value = '';
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+      document.getElementById('topicEnabled').checked = true;
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      updateAuthFields();
+    }
+
+    async function saveTopic() {
+      const topic = document.getElementById('topic').value.trim();
+      if (!topic) {
+        showToast('Please enter a topic name');
+        return;
+      }
+      const payload = {
+        id: document.getElementById('editId').value || undefined,
+        serverUrl: document.getElementById('serverUrl').value.trim() || 'https://ntfy.sh',
+        topic,
+        authType: document.getElementById('authType').value,
+        token: document.getElementById('token').value,
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value,
+        enabled: document.getElementById('topicEnabled').checked
+      };
+      const res = await fetch('/api/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        showToast('Topic saved');
+        resetForm();
+        loadState();
+      } else {
+        showToast('Failed to save topic');
+      }
+    }
+
+    async function deleteTopic(id) {
+      const res = await fetch('/api/subscriptions/' + encodeURIComponent(id), { method: 'DELETE' });
+      if (res.ok) {
+        showToast('Topic deleted');
+        loadState();
+      }
+    }
+
+    async function saveSettings() {
+      const payload = {
+        position: document.getElementById('position').value,
+        durationSeconds: Number(document.getElementById('durationSeconds').value),
+        minPriority: Number(document.getElementById('minPriority').value),
+        autoStartOnBoot: document.getElementById('autoStartOnBoot').checked
+      };
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        showToast('Settings saved');
+        loadState();
+      }
+    }
+
+    async function sendTest(priority) {
+      const res = await fetch('/api/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ priority })
+      });
+      if (res.ok) showToast('Test notification sent to TV');
+    }
+
+    async function toggleService() {
+      const action = currentState?.serviceRunning ? 'stop' : 'start';
+      await fetch('/api/service', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      setTimeout(loadState, 350);
+    }
+
+    loadState();
+    setInterval(loadState, 4000);
+  </script>
+</body>
+</html>

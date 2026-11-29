@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ntfy TV</string>
+    <string name="app_subtitle">Live ntfy.sh notifications for Android TV</string>
+    <string name="service_channel_name">ntfy Background Listener</string>
+    <string name="service_channel_desc">Keeps ntfy topic streams connected in the background</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Background -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- Subtle accent stripe on left -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M0,0h10v180h-10z" />
+    <!-- Decorative card glow -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M34,36 L286,36 Q296,36 296,46 L296,134 Q296,144 286,144 L34,144 Q24,144 24,134 L24,46 Q24,36 34,36 Z" />
+    <!-- Bell icon -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M82,62 C70,62 62,71 62,84 L62,102 L54,110 L54,114 L110,114 L110,110 L102,102 L102,84 C102,71 94,62 82,62 Z" />
+    <path
+        android:fillColor="#7DD3FC"
+        android:pathData="M75,118 C75,122 78,125 82,125 C86,125 89,122 89,118 Z" />
+    <!-- Notification bars representing ntfy TV -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M130,68 L256,68 Q262,68 262,74 L262,78 Q262,84 256,84 L130,84 Q124,84 124,78 L124,74 Q124,68 130,68 Z" />
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M130,96 L228,96 Q233,96 233,101 L233,103 Q233,108 228,108 L130,108 Q125,108 125,103 L125,101 Q125,96 130,96 Z" />
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M248,94 A8,8 0 1,0 264,94 A8,8 0 1,0 248,94 Z" />
+</vector>
